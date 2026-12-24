@@ -38,7 +38,23 @@ jobs:
         run: npm run build
 
       - name: Copy web assets to Android project
-        run: npx cap copy android
+        run: |
+          rm -rf android/app/src/main/assets/public
+          mkdir -p android/app/src/main/assets/public
+          cp -r dist/* android/app/src/main/assets/public/
+          cat > android/app/src/main/assets/capacitor.config.json <<'EOF'
+          {
+            "appId": "com.prateek.skypulse",
+            "appName": "SkyPulse",
+            "webDir": "dist",
+            "server": {
+              "androidScheme": "https"
+            },
+            "android": {
+              "backgroundColor": "#0b1220"
+            }
+          }
+          EOF
 
       - name: Make Gradle wrapper executable
         working-directory: android
