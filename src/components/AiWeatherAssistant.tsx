@@ -225,6 +225,16 @@ export function AiWeatherAssistant({ forecast, units }: AiWeatherAssistantProps)
 
       {/* Prediction metrics */}
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-2xl bg-gradient-to-br from-amber-400/18 via-orange-400/10 to-amber-500/8 border border-amber-300/35 p-3.5 shadow-sm shadow-amber-950/25 ring-1 ring-amber-300/15">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+            <Shirt className="h-3.5 w-3.5 text-amber-300" />
+            Outfit Prediction
+          </div>
+          <div className="mt-2 text-xs font-medium leading-relaxed text-white/95">
+            {report.outfitAdvice}
+          </div>
+        </div>
+
         <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5">
           <div className="flex items-center justify-between text-xs text-white/60">
             <span className="flex items-center gap-1.5">
@@ -250,16 +260,6 @@ export function AiWeatherAssistant({ forecast, units }: AiWeatherAssistantProps)
           <div className="mt-2 text-sm font-semibold text-white">{report.bestWindow}</div>
           <div className="mt-1 text-[11px] text-white/60">
             Lowest rain, mild temp &amp; light breeze
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-gradient-to-br from-amber-400/18 via-orange-400/10 to-amber-500/8 border border-amber-300/35 p-3.5 shadow-sm shadow-amber-950/25 ring-1 ring-amber-300/15">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
-            <Shirt className="h-3.5 w-3.5 text-amber-300" />
-            Outfit Prediction
-          </div>
-          <div className="mt-2 text-xs font-medium leading-relaxed text-white/95">
-            {report.outfitAdvice}
           </div>
         </div>
       </div>
