@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Crosshair, Globe, Layers, Map as MapIcon, Pause, Play, Radar } from 'lucide-react';
-import type { City, RadarManifest } from '../types/weather';
+import { Activity, Crosshair, Globe, Layers, Map as MapIcon, Pause, Play, Radar } from 'lucide-react';
+import type { City, EarthquakeEvent, RadarManifest } from '../types/weather';
 import { fetchRadarManifest, reverseGeocode } from '../lib/api';
 
 type MapEngine = 'windy' | 'interactive';
@@ -28,20 +28,23 @@ const WINDY_TABS: Array<{ id: WindyOverlay; label: string }> = [
 
 interface RadarMapProps {
   city: City;
+  earthquakes?: EarthquakeEvent[];
   onInspectLocation: (city: City) => void;
 }
 
-export default function RadarMap({ city, onInspectLocation }: RadarMapProps) {
+export default function RadarMap({ city, earthquakes = [], onInspectLocation }: RadarMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.CircleMarker | null>(null);
   const overlayLayerRef = useRef<L.TileLayer | null>(null);
   const baseLayerRef = useRef<L.LayerGroup | null>(null);
+  const quakeLayerRef = useRef<L.LayerGroup | null>(null);
 
   const [engine, setEngine] = useState<MapEngine>('windy');
   const [windyOverlay, setWindyOverlay] = useState<WindyOverlay>('wind');
   const [basemap, setBasemap] = useState<'dark' | 'street'>('dark');
   const [overlay, setOverlay] = useState<OverlayLayer>('radar');
+  const [showQuakes, setShowQuakes] = useState(true);
   const [manifest, setManifest] = useState<RadarManifest | null>(null);
   const [frameIdx, setFrameIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -83,9 +86,50 @@ export default function RadarMap({ city, onInspectLocation }: RadarMapProps) {
       markerRef.current = null;
       overlayLayerRef.current = null;
       baseLayerRef.current = null;
+      quakeLayerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine]);
+
+  // Plot recent earthquake epicenter pins in Inspect mode
+  useEffect(() => {
+    if (engine !== 'interactive') return;
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (quakeLayerRef.current) {
+      map.removeLayer(quakeLayerRef.current);
+      quakeLayerRef.current = null;
+    }
+
+    if (!showQuakes || earthquakes.length === 0) return;
+
+    const group = L.layerGroup();
+    for (const q of earthquakes) {
+      const color = q.magnitude >= 5.5 ? '#fb7185' : q.magnitude >= 4.0 ? '#fbbf24' : '#34d399';
+      const radius = Math.max(6, Math.min(18, q.magnitude * 2.8));
+      const marker = L.circleMarker([q.lat, q.lon], {
+        radius,
+        color,
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 0.35,
+      });
+      const hoursAgo = Math.max(1, Math.floor((Date.now() - q.time) / 3600000));
+      const ago = hoursAgo < 24 ? `${hoursAgo}h ago` : `${Math.floor(hoursAgo / 24)}d ago`;
+      marker.bindPopup(
+        `<div style="font-size:12px;line-height:1.4;color:#0f172a;">
+          <strong>M${q.magnitude.toFixed(1)}</strong> — ${q.place}<br/>
+          ${q.distanceKm} km away · Depth ${Math.round(q.depthKm)} km · ${ago}<br/>
+          <a href="${q.url}" target="_blank" rel="noreferrer" style="color:#0284c7;font-weight:600;">USGS Report →</a>
+        </div>`,
+      );
+      marker.addTo(group);
+    }
+
+    group.addTo(map);
+    quakeLayerRef.current = group;
+  }, [engine, earthquakes, showQuakes]);
 
   // Free no-key basemap layer
   useEffect(() => {
@@ -349,25 +393,41 @@ export default function RadarMap({ city, onInspectLocation }: RadarMapProps) {
         </div>
 
         {engine === 'interactive' && (
-          <div className="glass-chip flex items-center rounded-xl p-0.5 text-[11px] font-medium">
-            <button
-              type="button"
-              onClick={() => setBasemap('dark')}
-              className={`rounded-lg px-2 py-0.5 transition-colors cursor-pointer ${
-                basemap === 'dark' ? 'bg-white/20 text-white' : 'text-white/60 hover:text-white'
-              }`}
-            >
-              Dark
-            </button>
-            <button
-              type="button"
-              onClick={() => setBasemap('street')}
-              className={`rounded-lg px-2 py-0.5 transition-colors cursor-pointer ${
-                basemap === 'street' ? 'bg-white/20 text-white' : 'text-white/60 hover:text-white'
-              }`}
-            >
-              Street
-            </button>
+          <div className="flex items-center gap-1.5">
+            {earthquakes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowQuakes((v) => !v)}
+                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                  showQuakes
+                    ? 'bg-amber-400/25 border border-amber-300/40 text-amber-100'
+                    : 'glass-chip text-white/60 hover:text-white'
+                }`}
+              >
+                <Activity className="h-3 w-3" />
+                Quakes ({earthquakes.length})
+              </button>
+            )}
+            <div className="glass-chip flex items-center rounded-xl p-0.5 text-[11px] font-medium">
+              <button
+                type="button"
+                onClick={() => setBasemap('dark')}
+                className={`rounded-lg px-2 py-0.5 transition-colors cursor-pointer ${
+                  basemap === 'dark' ? 'bg-white/20 text-white' : 'text-white/60 hover:text-white'
+                }`}
+              >
+                Dark
+              </button>
+              <button
+                type="button"
+                onClick={() => setBasemap('street')}
+                className={`rounded-lg px-2 py-0.5 transition-colors cursor-pointer ${
+                  basemap === 'street' ? 'bg-white/20 text-white' : 'text-white/60 hover:text-white'
+                }`}
+              >
+                Street
+              </button>
+            </div>
           </div>
         )}
       </div>

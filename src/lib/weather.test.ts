@@ -13,6 +13,7 @@ import { getWmoInfo } from './wmo';
 import { generateInsights } from './insights';
 import { answerWeatherQuestion, buildAiPrediction } from './aiPredictor';
 import { DEFAULT_ALERT_THRESHOLDS, evaluateAlerts } from './alerts';
+import { getGoldenHours, getMoonPhase } from './celestial';
 import type { WeatherForecast } from '../types/weather';
 
 describe('units', () => {
@@ -138,5 +139,18 @@ describe('insights', () => {
       },
     ]);
     expect(quakeAlerts.some((a) => a.id === 'quake-eq-1' && a.severity === 'critical')).toBe(true);
+  });
+
+  it('calculates moon phase and golden hour windows', () => {
+    const moon = getMoonPhase(new Date('2026-12-24T12:00:00Z'));
+    expect(moon.illuminationPct).toBeGreaterThanOrEqual(0);
+    expect(moon.illuminationPct).toBeLessThanOrEqual(100);
+    expect(moon.name.length).toBeGreaterThan(0);
+
+    const gh = getGoldenHours('2026-12-24T07:10', '2026-12-24T17:20');
+    expect(gh.morningStart).toBe('7:10 AM');
+    expect(gh.morningEnd).toBe('7:55 AM');
+    expect(gh.eveningStart).toBe('4:35 PM');
+    expect(gh.eveningEnd).toBe('5:20 PM');
   });
 });

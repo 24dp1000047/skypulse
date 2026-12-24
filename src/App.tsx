@@ -12,6 +12,7 @@ import { useWeather } from './hooks/useWeather';
 import { AiWeatherAssistant } from './components/AiWeatherAssistant';
 import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { AtmosphereCanvas } from './components/AtmosphereCanvas';
+import { CelestialCard } from './components/CelestialCard';
 import { DailyForecast } from './components/DailyForecast';
 import { EarthquakePanel } from './components/EarthquakePanel';
 import { HeroWeather } from './components/HeroWeather';
@@ -70,10 +71,10 @@ export default function App() {
     });
   }, [detectLocation, selectCity]);
 
-  // Fetch recent earthquakes within 100 km to feed live alert banners
+  // Fetch recent earthquakes within 500 km to feed both 100 km alerts & map pins
   useEffect(() => {
     const controller = new AbortController();
-    fetchRecentEarthquakes(activeCity.lat, activeCity.lon, 100, controller.signal)
+    fetchRecentEarthquakes(activeCity.lat, activeCity.lon, 500, controller.signal)
       .then((items) => {
         if (!controller.signal.aborted) {
           setNearbyQuakes(items);
@@ -260,6 +261,8 @@ export default function App() {
 
               <MetricGrid forecast={forecast} units={units} />
 
+              <CelestialCard forecast={forecast} />
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 items-stretch">
                 <DailyForecast daily={forecast.daily} units={units} />
                 <Suspense
@@ -270,7 +273,11 @@ export default function App() {
                     </div>
                   }
                 >
-                  <RadarMap city={forecast.city} onInspectLocation={handleInspectMapLocation} />
+                  <RadarMap
+                    city={forecast.city}
+                    earthquakes={nearbyQuakes}
+                    onInspectLocation={handleInspectMapLocation}
+                  />
                 </Suspense>
               </div>
 
