@@ -27,12 +27,14 @@ function getMagnitudeStyle(mag: number): string {
 
 export function EarthquakePanel({ city }: EarthquakePanelProps) {
   const [radiusKm, setRadiusKm] = useState<number>(500);
+  const [mapStyle, setMapStyle] = useState<'street' | 'satellite'>('street');
   const [events, setEvents] = useState<EarthquakeEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
+  const baseLayerRef = useRef<L.LayerGroup | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
@@ -67,35 +69,62 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
 
     const map = L.map(el, {
       center: [city.lat, city.lon],
-      zoom: 6,
+      zoom: 8,
       zoomControl: true,
       attributionControl: true,
     });
-
-    L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      {
-        attribution: 'Tiles &copy; Esri &mdash; USGS',
-        maxZoom: 16,
-      },
-    ).addTo(map);
-    L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-      {
-        maxZoom: 16,
-        opacity: 0.9,
-      },
-    ).addTo(map);
 
     mapRef.current = map;
 
     return () => {
       map.remove();
       mapRef.current = null;
+      baseLayerRef.current = null;
       layerGroupRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Switch between detailed OpenStreetMap Street and Esri Satellite+Labels
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (baseLayerRef.current) {
+      map.removeLayer(baseLayerRef.current);
+      baseLayerRef.current = null;
+    }
+
+    const base = L.layerGroup();
+    if (mapStyle === 'satellite') {
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        {
+          attribution: 'Tiles &copy; Esri &mdash; USGS',
+          maxZoom: 18,
+        },
+      ).addTo(base);
+      L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+        {
+          maxZoom: 18,
+          opacity: 0.95,
+        },
+      ).addTo(base);
+    } else {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> &mdash; USGS',
+        maxZoom: 19,
+      }).addTo(base);
+    }
+
+    base.addTo(map);
+    base.eachLayer((layer) => {
+      if (layer instanceof L.TileLayer) layer.bringToBack();
+    });
+    baseLayerRef.current = base;
+  }, [mapStyle]);
 
   // Draw active city pin, search radius circle, and earthquake epicenter pins
   useEffect(() => {
@@ -154,7 +183,7 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
     group.addTo(map);
     layerGroupRef.current = group;
 
-    const zoom = radiusKm <= 250 ? 7 : radiusKm <= 500 ? 6 : 5;
+    const zoom = radiusKm <= 250 ? 8 : radiusKm <= 500 ? 7 : 6;
     map.setView([city.lat, city.lon], zoom);
   }, [city.lat, city.lon, city.name, radiusKm, events]);
 
@@ -173,25 +202,48 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
           </div>
         </div>
 
-        <div className="glass-chip flex items-center rounded-xl p-0.5 text-[11px] font-medium">
-          {RADIUS_OPTIONS.map((r) => (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="glass-chip flex items-center rounded-xl p-0.5 text-[11px] font-medium">
             <button
-              key={r}
               type="button"
-              onClick={() => setRadiusKm(r)}
+              onClick={() => setMapStyle('street')}
               className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
-                radiusKm === r ? 'bg-white/20 text-white' : 'text-white/60 hover:text-white'
+                mapStyle === 'street' ? 'bg-sky-400/30 text-white' : 'text-white/60 hover:text-white'
               }`}
             >
-              {r} km
+              Street
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setMapStyle('satellite')}
+              className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                mapStyle === 'satellite' ? 'bg-sky-400/30 text-white' : 'text-white/60 hover:text-white'
+              }`}
+            >
+              Satellite
+            </button>
+          </div>
+
+          <div className="glass-chip flex items-center rounded-xl p-0.5 text-[11px] font-medium">
+            {RADIUS_OPTIONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                onClick={() => setRadiusKm(r)}
+                className={`rounded-lg px-2.5 py-1 transition-colors cursor-pointer ${
+                  radiusKm === r ? 'bg-white/20 text-white' : 'text-white/60 hover:text-white'
+                }`}
+              >
+                {r} km
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Dedicated interactive earthquake epicenter map */}
       <div className="relative mt-3.5 overflow-hidden rounded-2xl border border-white/15 bg-slate-950/60">
-        <div ref={mapContainerRef} className="h-60 sm:h-64 w-full z-10" />
+        <div ref={mapContainerRef} className="h-72 sm:h-80 w-full z-10" />
         <div className="pointer-events-none absolute bottom-2 left-2 z-20 flex items-center gap-2 rounded-xl bg-slate-950/80 border border-white/10 px-2.5 py-1 text-[10px] text-white/80 backdrop-blur-sm">
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-sky-400" />
