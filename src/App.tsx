@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CloudSun, Loader2, WifiOff } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { AlertCircle, CloudSun, Download, Loader2, WifiOff } from 'lucide-react';
 import type { City, ThemeMode, Units } from './types/weather';
 import { generateInsights } from './lib/insights';
 import { getThemeDefinition } from './lib/themes';
@@ -21,6 +22,8 @@ import { WeatherAlerts } from './components/WeatherAlerts';
 
 const RadarMap = lazy(() => import('./components/RadarMap'));
 const THEME_KEY = 'skypulse:v4:theme';
+const ANDROID_APK_URL =
+  'https://github.com/24dp1000047/skypulse/releases/latest/download/SkyPulse.apk';
 
 export default function App() {
   const { cities, activeCity, selectCity, isPinned, togglePin, removeCity } = useWatchlist();
@@ -120,6 +123,19 @@ export default function App() {
               onDetectLocation={handleDetectLocation}
               detecting={detecting}
             />
+
+            {!Capacitor.isNativePlatform() && (
+              <a
+                href={ANDROID_APK_URL}
+                target="_blank"
+                rel="noreferrer"
+                title="Download SkyPulse Android APK"
+                className="glass-panel flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold text-sky-100 hover:border-sky-300/40 hover:bg-sky-400/15 transition-colors"
+              >
+                <Download className="h-3.5 w-3.5 text-sky-300" />
+                <span className="hidden sm:inline">Android App</span>
+              </a>
+            )}
 
             <ThemeToggle theme={theme} onChange={setTheme} />
 
