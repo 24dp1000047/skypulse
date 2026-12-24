@@ -1,6 +1,7 @@
 import type {
   AirQuality,
   City,
+  EarthquakeEvent,
   ModelConsensus,
   ModelSnapshot,
   RadarManifest,
@@ -564,4 +565,79 @@ export async function fetchRadarManifest(signal?: AbortSignal): Promise<RadarMan
   };
   writeCache('radar:manifest', manifest, RADAR_TTL_MS);
   return manifest;
+}
+
+function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+export async function fetchRecentEarthquakes(
+  lat: number,
+  lon: number,
+  radiusKm = 500,
+  signal?: AbortSignal,
+): Promise<EarthquakeEvent[]> {
+  const cacheKey = `quakes:${makeCoordKey(lat, lon)}:${radiusKm}`;
+  const cached = readCache<EarthquakeEvent[]>(cacheKey);
+  if (cached?.isFresh) {
+    return cached.value;
+  }
+
+  const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const params = new URLSearchParams({
+    format: 'geojson',
+    latitude: lat.toFixed(4),
+    longitude: lon.toFixed(4),
+    maxradiuskm: String(radiusKm),
+    starttime: startDate,
+    orderby: 'time',
+    limit: '8',
+  });
+
+  const res = await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?${params.toString()}`, {
+    signal,
+  });
+  if (!res.ok) {
+    throw new Error(`Earthquake API error (${res.status})`);
+  }
+
+  const json = (await res.json()) as {
+    features?: Array<{
+      id: string;
+      properties: {
+        mag: number | null;
+        place: string | null;
+        time: number;
+        url: string;
+      };
+      geometry: {
+        coordinates: [number, number, number];
+      };
+    }>;
+  };
+
+  const events: EarthquakeEvent[] = (json.features ?? []).map((f) => {
+    const [eLon, eLat, depth] = f.geometry.coordinates;
+    return {
+      id: f.id,
+      magnitude: f.properties.mag ?? 0,
+      place: f.properties.place ?? 'Nearby region',
+      time: f.properties.time,
+      depthKm: Math.max(0, depth ?? 0),
+      distanceKm: Math.round(haversineKm(lat, lon, eLat, eLon)),
+      lat: eLat,
+      lon: eLon,
+      url: f.properties.url,
+    };
+  });
+
+  writeCache(cacheKey, events, FORECAST_TTL_MS);
+  return events;
 }

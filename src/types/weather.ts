@@ -142,3 +142,15 @@ export interface RadarManifest {
   host: string;
   frames: RadarFrame[];
 }
+
+export interface EarthquakeEvent {
+  id: string;
+  magnitude: number;
+  place: string;
+  time: number;
+  depthKm: number;
+  distanceKm: number;
+  lat: number;
+  lon: number;
+  url: string;
+}

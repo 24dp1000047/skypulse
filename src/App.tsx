@@ -11,6 +11,7 @@ import { useWeather } from './hooks/useWeather';
 import { AiWeatherAssistant } from './components/AiWeatherAssistant';
 import { AtmosphereCanvas } from './components/AtmosphereCanvas';
 import { DailyForecast } from './components/DailyForecast';
+import { EarthquakePanel } from './components/EarthquakePanel';
 import { HeroWeather } from './components/HeroWeather';
 import { HourlyScrubber } from './components/HourlyScrubber';
 import { MetricGrid } from './components/MetricGrid';
@@ -237,6 +238,8 @@ export default function App() {
                   <RadarMap city={forecast.city} onInspectLocation={handleInspectMapLocation} />
                 </Suspense>
               </div>
+
+              <EarthquakePanel city={forecast.city} />
             </>
           ) : null}
         </main>
