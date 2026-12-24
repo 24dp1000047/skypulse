@@ -9,6 +9,7 @@ import { useGeolocation } from './hooks/useGeolocation';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useWeather } from './hooks/useWeather';
 import { AiWeatherAssistant } from './components/AiWeatherAssistant';
+import { AppUpdateBanner } from './components/AppUpdateBanner';
 import { AtmosphereCanvas } from './components/AtmosphereCanvas';
 import { DailyForecast } from './components/DailyForecast';
 import { EarthquakePanel } from './components/EarthquakePanel';
@@ -106,6 +107,8 @@ export default function App() {
       <AtmosphereCanvas preset={atmospherePreset} />
 
       <div className="relative z-10 mx-auto max-w-6xl px-3.5 py-3.5 sm:px-5 sm:py-5">
+        <AppUpdateBanner />
+
         {/* Top bar */}
         <header className="flex flex-col gap-2.5">
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-2.5">

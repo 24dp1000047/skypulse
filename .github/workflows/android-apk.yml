@@ -33,9 +33,11 @@ jobs:
         run: npm ci
 
       - name: Build web assets for Android
-        env:
-          VITE_API_BASE: https://skypulse-nh6.pages.dev
-        run: npm run build
+        run: |
+          export VITE_API_BASE="https://skypulse-nh6.pages.dev"
+          export VITE_APK_BUILD_TIME="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "Building APK with VITE_APK_BUILD_TIME=$VITE_APK_BUILD_TIME"
+          npm run build
 
       - name: Copy web assets to Android project
         run: |
