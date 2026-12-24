@@ -1,4 +1,4 @@
-import { MapPin, X } from 'lucide-react';
+import { Clock, X } from 'lucide-react';
 import type { City } from '../types/weather';
 
 interface WatchlistStripProps {
@@ -9,8 +9,14 @@ interface WatchlistStripProps {
 }
 
 export function WatchlistStrip({ cities, activeCity, onSelect, onRemove }: WatchlistStripProps) {
+  if (cities.length === 0) return null;
+
   return (
     <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+      <span className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-white/50 pr-0.5">
+        <Clock className="h-3 w-3" />
+        Recent
+      </span>
       {cities.map((city) => {
         const isActive =
           city.id === activeCity.id ||
@@ -29,26 +35,23 @@ export function WatchlistStrip({ cities, activeCity, onSelect, onRemove }: Watch
               onClick={() => onSelect(city)}
               className="flex items-center gap-1.5 cursor-pointer"
             >
-              <MapPin className={`h-3 w-3 ${isActive ? 'text-sky-600' : 'text-sky-300'}`} />
               <span>{city.name}</span>
             </button>
-            {cities.length > 1 && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRemove(city.id);
-                }}
-                aria-label={`Remove ${city.name}`}
-                className={`rounded-full p-0.5 transition-opacity cursor-pointer ${
-                  isActive
-                    ? 'text-slate-500 hover:bg-slate-200 hover:text-slate-900'
-                    : 'text-white/40 hover:bg-white/15 hover:text-white'
-                }`}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemove(city.id);
+              }}
+              aria-label={`Remove ${city.name}`}
+              className={`rounded-full p-0.5 transition-opacity cursor-pointer ${
+                isActive
+                  ? 'text-slate-500 hover:bg-slate-200 hover:text-slate-900'
+                  : 'text-white/40 hover:bg-white/15 hover:text-white'
+              }`}
+            >
+              <X className="h-3 w-3" />
+            </button>
           </div>
         );
       })}
