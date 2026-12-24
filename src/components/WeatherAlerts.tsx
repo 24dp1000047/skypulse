@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Bell, BellOff, BellRing, Check, SlidersHorizontal, X } from 'lucide-react';
-import type { WeatherForecast } from '../types/weather';
+import type { EarthquakeEvent, WeatherForecast } from '../types/weather';
 import {
   DEFAULT_ALERT_THRESHOLDS,
   evaluateAlerts,
@@ -9,11 +9,12 @@ import {
 
 interface WeatherAlertsProps {
   forecast: WeatherForecast;
+  earthquakes?: EarthquakeEvent[];
 }
 
 const THRESHOLDS_KEY = 'skypulse:v1:alertThresholds';
 
-export function WeatherAlerts({ forecast }: WeatherAlertsProps) {
+export function WeatherAlerts({ forecast, earthquakes = [] }: WeatherAlertsProps) {
   const [thresholds, setThresholds] = useState<AlertThresholds>(() => {
     try {
       const raw = window.localStorage.getItem(THRESHOLDS_KEY);
@@ -50,7 +51,10 @@ export function WeatherAlerts({ forecast }: WeatherAlertsProps) {
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
 
-  const alerts = useMemo(() => evaluateAlerts(forecast, thresholds), [forecast, thresholds]);
+  const alerts = useMemo(
+    () => evaluateAlerts(forecast, thresholds, earthquakes),
+    [forecast, thresholds, earthquakes],
+  );
   const visibleAlerts = alerts.filter((a) => !dismissedIds.includes(a.id));
 
   // Send one non-spammy browser notification when new alerts trigger

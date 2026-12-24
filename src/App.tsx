@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { AlertCircle, Download, Loader2, WifiOff } from 'lucide-react';
-import type { City, ThemeMode, Units } from './types/weather';
+import type { City, EarthquakeEvent, ThemeMode, Units } from './types/weather';
+import { fetchRecentEarthquakes } from './lib/api';
 import { generateInsights } from './lib/insights';
 import { getThemeDefinition } from './lib/themes';
 import { getAtmosphereGradient, getWmoInfo } from './lib/wmo';
@@ -33,6 +34,7 @@ export default function App() {
   const { detectLocation, detecting, geoError, clearGeoError } = useGeolocation();
 
   const [selectedHourIdx, setSelectedHourIdx] = useState<number | null>(null);
+  const [nearbyQuakes, setNearbyQuakes] = useState<EarthquakeEvent[]>([]);
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
       const saved = window.localStorage.getItem(THEME_KEY) as ThemeMode | null;
@@ -67,6 +69,23 @@ export default function App() {
       }
     });
   }, [detectLocation, selectCity]);
+
+  // Fetch recent earthquakes within 100 km to feed live alert banners
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchRecentEarthquakes(activeCity.lat, activeCity.lon, 100, controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) {
+          setNearbyQuakes(items);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setNearbyQuakes([]);
+        }
+      });
+    return () => controller.abort();
+  }, [activeCity.lat, activeCity.lon]);
 
   // Reset hourly scrubber when switching cities
   useEffect(() => {
@@ -215,7 +234,7 @@ export default function App() {
             </div>
           ) : forecast ? (
             <>
-              <WeatherAlerts forecast={forecast} />
+              <WeatherAlerts forecast={forecast} earthquakes={nearbyQuakes} />
 
               <HeroWeather
                 forecast={forecast}

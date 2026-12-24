@@ -1,4 +1,4 @@
-import type { WeatherForecast } from '../types/weather';
+import type { EarthquakeEvent, WeatherForecast } from '../types/weather';
 import { formatHourLabel } from './units';
 
 export type AlertSeverity = 'critical' | 'warning' | 'advisory';
@@ -29,10 +29,28 @@ export const DEFAULT_ALERT_THRESHOLDS: AlertThresholds = {
 export function evaluateAlerts(
   forecast: WeatherForecast,
   thresholds: AlertThresholds,
+  earthquakes: EarthquakeEvent[] = [],
 ): WeatherAlert[] {
   const alerts: WeatherAlert[] = [];
   const { current, hourly, airQuality } = forecast;
   const next12 = hourly.slice(0, 12);
+
+  // Recent earthquake alert within 100 km (last 7 days)
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const nearbyQuake = earthquakes.find(
+    (q) => q.distanceKm <= 100 && Date.now() - q.time <= sevenDaysMs,
+  );
+  if (nearbyQuake) {
+    const diffHours = Math.max(1, Math.floor((Date.now() - nearbyQuake.time) / 3600000));
+    const timeLabel =
+      diffHours < 24 ? `${diffHours}h ago` : `${Math.floor(diffHours / 24)}d ago`;
+    alerts.push({
+      id: `quake-${nearbyQuake.id}`,
+      severity: nearbyQuake.magnitude >= 4.5 || diffHours <= 24 ? 'critical' : 'warning',
+      title: `Earthquake Detected Nearby (M${nearbyQuake.magnitude.toFixed(1)})`,
+      detail: `${nearbyQuake.place} · ${nearbyQuake.distanceKm} km away · depth ${Math.round(nearbyQuake.depthKm)} km (${timeLabel})`,
+    });
+  }
 
   // Thunderstorm / severe weather code
   if (current.weatherCode >= 95 || next12.some((h) => h.weatherCode >= 95)) {

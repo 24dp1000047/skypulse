@@ -123,5 +123,20 @@ describe('insights', () => {
     expect(alerts.some((a) => a.id === 'aqi')).toBe(true);
     expect(alerts.some((a) => a.id === 'wind')).toBe(true);
     expect(alerts.some((a) => a.id === 'fog')).toBe(true);
+
+    const quakeAlerts = evaluateAlerts(baseForecast, DEFAULT_ALERT_THRESHOLDS, [
+      {
+        id: 'eq-1',
+        magnitude: 4.8,
+        place: '17 km NNE of Dharamsala, India',
+        time: Date.now() - 2 * 60 * 60 * 1000,
+        depthKm: 10,
+        distanceKm: 34,
+        lat: 32.2,
+        lon: 76.3,
+        url: 'https://earthquake.usgs.gov',
+      },
+    ]);
+    expect(quakeAlerts.some((a) => a.id === 'quake-eq-1' && a.severity === 'critical')).toBe(true);
   });
 });
