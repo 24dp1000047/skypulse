@@ -1,0 +1,230 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, CloudSun, Loader2, WifiOff } from 'lucide-react';
+import type { City, ThemeMode, Units } from './types/weather';
+import { generateInsights } from './lib/insights';
+import { getThemeDefinition } from './lib/themes';
+import { getAtmosphereGradient, getWmoInfo } from './lib/wmo';
+import { useGeolocation } from './hooks/useGeolocation';
+import { useWatchlist } from './hooks/useWatchlist';
+import { useWeather } from './hooks/useWeather';
+import { AiWeatherAssistant } from './components/AiWeatherAssistant';
+import { AtmosphereCanvas } from './components/AtmosphereCanvas';
+import { DailyForecast } from './components/DailyForecast';
+import { HeroWeather } from './components/HeroWeather';
+import { HourlyScrubber } from './components/HourlyScrubber';
+import { MetricGrid } from './components/MetricGrid';
+import { SearchBar } from './components/SearchBar';
+import { ThemeToggle } from './components/ThemeToggle';
+import { UnitToggle } from './components/UnitToggle';
+import { WatchlistStrip } from './components/WatchlistStrip';
+import { WeatherAlerts } from './components/WeatherAlerts';
+
+const RadarMap = lazy(() => import('./components/RadarMap'));
+const THEME_KEY = 'skypulse:v4:theme';
+
+export default function App() {
+  const { cities, activeCity, selectCity, isPinned, togglePin, removeCity } = useWatchlist();
+  const { forecast, loading, refreshing, error, usingCache, refresh } = useWeather(activeCity);
+  const { detectLocation, detecting, geoError, clearGeoError } = useGeolocation();
+
+  const [selectedHourIdx, setSelectedHourIdx] = useState<number | null>(null);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem(THEME_KEY) as ThemeMode | null;
+      return saved ?? 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  const [units, setUnits] = useState<Units>({
+    temperature: 'c',
+    speed: 'kmh',
+    pressure: 'hpa',
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
+
+  // Reset hourly scrubber when switching cities
+  useEffect(() => {
+    setSelectedHourIdx(null);
+  }, [activeCity.id]);
+
+  const activeHour =
+    selectedHourIdx !== null && forecast?.hourly[selectedHourIdx]
+      ? forecast.hourly[selectedHourIdx]
+      : null;
+
+  const atmospherePreset = useMemo(() => {
+    if (!forecast) return 'clear-night';
+    const code = activeHour ? activeHour.weatherCode : forecast.current.weatherCode;
+    const isDay = activeHour ? activeHour.isDay : forecast.current.isDay;
+    return getWmoInfo(code, isDay).preset;
+  }, [forecast, activeHour]);
+
+  const insights = useMemo(() => (forecast ? generateInsights(forecast) : []), [forecast]);
+
+  const handleToggleUnits = () => {
+    setUnits((prev) =>
+      prev.temperature === 'c'
+        ? { temperature: 'f', speed: 'mph', pressure: 'inhg' }
+        : { temperature: 'c', speed: 'kmh', pressure: 'hpa' },
+    );
+  };
+
+  const handleDetectLocation = async () => {
+    const detected = await detectLocation();
+    if (detected) {
+      selectCity(detected);
+    }
+  };
+
+  const handleInspectMapLocation = (city: City) => {
+    clearGeoError();
+    selectCity(city);
+  };
+
+  const backgroundGradient =
+    theme === 'auto'
+      ? getAtmosphereGradient(atmospherePreset)
+      : getThemeDefinition(theme).gradient;
+
+  return (
+    <div
+      data-theme={theme}
+      className={`relative min-h-screen overflow-x-hidden bg-gradient-to-br ${backgroundGradient} transition-colors duration-700`}
+    >
+      <AtmosphereCanvas preset={atmospherePreset} />
+
+      <div className="relative z-10 mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+        {/* Top bar */}
+        <header className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2 pr-1">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-400/25 border border-sky-300/35">
+                <CloudSun className="h-5 w-5 text-amber-300" />
+              </div>
+              <span className="text-lg font-bold tracking-tight text-white">SkyPulse</span>
+            </div>
+
+            <SearchBar
+              onSelectCity={(city) => {
+                clearGeoError();
+                selectCity(city);
+              }}
+              onDetectLocation={handleDetectLocation}
+              detecting={detecting}
+            />
+
+            <ThemeToggle theme={theme} onChange={setTheme} />
+
+            <UnitToggle units={units} onToggleTemp={handleToggleUnits} />
+          </div>
+
+          <WatchlistStrip
+            cities={cities}
+            activeCity={activeCity}
+            onSelect={(city) => {
+              clearGeoError();
+              selectCity(city);
+            }}
+            onRemove={removeCity}
+          />
+        </header>
+
+        {/* Status banners */}
+        {(geoError || error || usingCache) && (
+          <div className="mt-4 flex flex-col gap-2">
+            {geoError && (
+              <div className="glass-panel flex items-center justify-between gap-3 rounded-2xl border-amber-300/30 bg-amber-950/35 px-4 py-2.5 text-xs text-amber-100">
+                <span className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  {geoError}
+                </span>
+                <button
+                  type="button"
+                  onClick={clearGeoError}
+                  className="text-amber-200 underline cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {error && (
+              <div className="glass-panel flex items-center gap-2 rounded-2xl border-rose-300/30 bg-rose-950/35 px-4 py-2.5 text-xs text-rose-100">
+                <WifiOff className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Main content */}
+        <main className="mt-5 flex flex-col gap-5">
+          {loading && !forecast ? (
+            <div className="glass-panel flex h-72 flex-col items-center justify-center gap-3 rounded-3xl text-white/75">
+              <Loader2 className="h-8 w-8 animate-spin text-sky-300" />
+              <p className="text-sm">Detecting live weather for {activeCity.name}…</p>
+            </div>
+          ) : forecast ? (
+            <>
+              <WeatherAlerts forecast={forecast} />
+
+              <HeroWeather
+                forecast={forecast}
+                activeHour={activeHour}
+                units={units}
+                insights={insights}
+                pinned={isPinned(forecast.city)}
+                refreshing={refreshing}
+                onTogglePin={() => togglePin(forecast.city)}
+                onRefresh={refresh}
+                onResetHour={() => setSelectedHourIdx(null)}
+              />
+
+              <AiWeatherAssistant forecast={forecast} units={units} />
+
+              <HourlyScrubber
+                hourly={forecast.hourly}
+                selectedIndex={selectedHourIdx}
+                units={units}
+                isLight={theme === 'light'}
+                onSelectIndex={setSelectedHourIdx}
+              />
+
+              <MetricGrid forecast={forecast} units={units} />
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <DailyForecast daily={forecast.daily} units={units} />
+                <Suspense
+                  fallback={
+                    <div className="glass-panel flex h-96 items-center justify-center gap-2 rounded-3xl text-sm text-white/65">
+                      <Loader2 className="h-5 w-5 animate-spin text-sky-300" />
+                      Loading interactive radar…
+                    </div>
+                  }
+                >
+                  <RadarMap city={forecast.city} onInspectLocation={handleInspectMapLocation} />
+                </Suspense>
+              </div>
+            </>
+          ) : null}
+        </main>
+
+        <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-white/45">
+          <span>SkyPulse · Powered by Open-Meteo &amp; RainViewer</span>
+          {forecast && (
+            <span>
+              Updated {new Date(forecast.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}
