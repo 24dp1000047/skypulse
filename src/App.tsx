@@ -13,7 +13,6 @@ import { AtmosphereCanvas } from './components/AtmosphereCanvas';
 import { DailyForecast } from './components/DailyForecast';
 import { HeroWeather } from './components/HeroWeather';
 import { HourlyScrubber } from './components/HourlyScrubber';
-import { InstallAppBanner } from './components/InstallAppBanner';
 import { MetricGrid } from './components/MetricGrid';
 import { SearchBar } from './components/SearchBar';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -236,14 +235,26 @@ export default function App() {
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 pb-4 text-xs text-white/45">
           <span>SkyPulse · Powered by Open-Meteo &amp; RainViewer</span>
-          {forecast && (
-            <span>
-              Updated {new Date(forecast.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {!Capacitor.isNativePlatform() && (
+              <a
+                href={ANDROID_APK_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1 text-sky-300 hover:text-sky-200 transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download Android App (APK)
+              </a>
+            )}
+            {forecast && (
+              <span>
+                Updated {new Date(forecast.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+          </div>
         </footer>
       </div>
-      <InstallAppBanner />
     </div>
   );
 }
