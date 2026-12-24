@@ -254,31 +254,54 @@ export function WeatherAlerts({ forecast, earthquakes = [] }: WeatherAlertsProps
 
       {/* Active alert banners */}
       {visibleAlerts.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {visibleAlerts.map((alert) => {
-            const tone =
-              alert.severity === 'critical'
-                ? 'border-rose-300/35 bg-rose-500/18 text-rose-100'
-                : alert.severity === 'warning'
-                  ? 'border-amber-300/35 bg-amber-500/18 text-amber-100'
-                  : 'border-sky-300/35 bg-sky-500/18 text-sky-100';
+            const isCritical = alert.severity === 'critical';
+            const isWarning = alert.severity === 'warning';
+            const tone = isCritical
+              ? 'border-rose-400/65 bg-gradient-to-r from-rose-600/35 via-red-600/28 to-rose-900/40 text-rose-50 shadow-lg shadow-rose-950/50 ring-1 ring-rose-400/35'
+              : isWarning
+                ? 'border-amber-400/55 bg-gradient-to-r from-amber-500/28 via-orange-500/20 to-amber-900/30 text-amber-50 shadow-md shadow-amber-950/40 ring-1 ring-amber-400/25'
+                : 'border-sky-400/45 bg-gradient-to-r from-sky-500/24 via-cyan-500/18 to-slate-900/40 text-sky-50 shadow-md shadow-sky-950/35';
+            const iconBox = isCritical
+              ? 'bg-rose-500/35 border-rose-300/50 text-rose-100'
+              : isWarning
+                ? 'bg-amber-500/30 border-amber-300/45 text-amber-100'
+                : 'bg-sky-500/25 border-sky-300/40 text-sky-100';
             return (
               <div
                 key={alert.id}
-                className={`glass-panel flex items-start justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs ${tone}`}
+                className={`relative overflow-hidden backdrop-blur-xl flex items-start justify-between gap-2.5 rounded-2xl border px-3.5 py-3 text-xs ${tone}`}
               >
-                <div className="flex items-start gap-2 min-w-0">
-                  <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <div
+                    className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${iconBox}`}
+                  >
+                    {isCritical && (
+                      <span className="absolute -right-0.5 -top-0.5 flex h-2.5 w-2.5">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-80" />
+                        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-rose-300" />
+                      </span>
+                    )}
+                    <AlertTriangle className="h-4 w-4" />
+                  </div>
                   <div className="min-w-0">
-                    <div className="font-semibold">{alert.title}</div>
-                    <div className="mt-0.5 opacity-90">{alert.detail}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-bold tracking-tight text-white">{alert.title}</span>
+                      {isCritical && (
+                        <span className="rounded-full bg-rose-500/45 border border-rose-300/50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-50">
+                          Danger
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 text-[11px] leading-snug opacity-95">{alert.detail}</div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDismissedIds((prev) => [...prev, alert.id])}
                   aria-label={`Dismiss ${alert.title}`}
-                  className="rounded-lg p-0.5 opacity-70 hover:opacity-100 hover:bg-white/10 cursor-pointer"
+                  className="rounded-lg p-1 opacity-75 hover:opacity-100 hover:bg-white/15 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
