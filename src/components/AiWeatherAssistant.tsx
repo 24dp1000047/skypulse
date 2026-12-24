@@ -253,12 +253,14 @@ export function AiWeatherAssistant({ forecast, units }: AiWeatherAssistantProps)
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white/5 border border-white/10 p-3.5">
-          <div className="flex items-center gap-1.5 text-xs text-white/60">
+        <div className="rounded-2xl bg-gradient-to-br from-amber-400/18 via-orange-400/10 to-amber-500/8 border border-amber-300/35 p-3.5 shadow-sm shadow-amber-950/25 ring-1 ring-amber-300/15">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
             <Shirt className="h-3.5 w-3.5 text-amber-300" />
             Outfit Prediction
           </div>
-          <div className="mt-2 text-xs leading-relaxed text-white/85">{report.outfitAdvice}</div>
+          <div className="mt-2 text-xs font-medium leading-relaxed text-white/95">
+            {report.outfitAdvice}
+          </div>
         </div>
       </div>
 
@@ -333,22 +335,24 @@ export function AiWeatherAssistant({ forecast, units }: AiWeatherAssistantProps)
           e.preventDefault();
           void ask(question);
         }}
-        className="mt-3 flex items-center gap-2 rounded-2xl bg-white/6 border border-white/12 px-3 py-2 focus-within:border-sky-300/50 transition-colors"
+        className="mt-3 flex items-center gap-2 rounded-2xl bg-gradient-to-r from-sky-500/16 to-indigo-500/16 border border-sky-300/40 px-3.5 py-2.5 shadow-md shadow-sky-950/30 ring-1 ring-sky-300/15 focus-within:border-sky-300/75 focus-within:ring-2 focus-within:ring-sky-400/25 transition-all"
       >
-        <Bot className="h-4 w-4 shrink-0 text-sky-300" />
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-400/25">
+          <Bot className="h-3.5 w-3.5 text-sky-200" />
+        </div>
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask SkyPulse AI anything about the live weather…"
           aria-label="Ask SkyPulse AI about the weather"
-          className="w-full bg-transparent text-xs sm:text-sm text-white placeholder:text-white/50 focus:outline-none"
+          className="w-full bg-transparent text-xs sm:text-sm text-white placeholder:text-sky-100/60 focus:outline-none"
         />
         <button
           type="submit"
           disabled={thinking}
           aria-label="Send question"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-sky-400/25 text-sky-100 hover:bg-sky-400/35 disabled:opacity-50 transition-colors cursor-pointer"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-sm shadow-sky-500/25 hover:from-sky-400 hover:to-indigo-400 disabled:opacity-50 transition-all cursor-pointer"
         >
           {thinking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
         </button>
