@@ -2,13 +2,14 @@ import {
   Bookmark,
   BookmarkCheck,
   Droplets,
+  Leaf,
   RefreshCw,
   Sparkles,
   Thermometer,
   Wind,
 } from 'lucide-react';
 import type { HourlyPoint, Insight, Units, WeatherForecast } from '../types/weather';
-import { formatHourLabel, formatSpeed, formatTemp } from '../lib/units';
+import { formatHourLabel, formatSpeed, formatTemp, getAqiMeta } from '../lib/units';
 import { getWmoInfo } from '../lib/wmo';
 import { WeatherIcon } from './WeatherIcon';
 
@@ -47,6 +48,7 @@ export function HeroWeather({
 
   const wmo = getWmoInfo(displayCode, displayIsDay);
   const today = forecast.daily[0];
+  const aqiMeta = forecast.airQuality ? getAqiMeta(forecast.airQuality.usAqi) : null;
 
   return (
     <section className="glass-panel rounded-3xl p-4 sm:p-6 shadow-2xl shadow-slate-950/30">
@@ -119,7 +121,7 @@ export function HeroWeather({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
           <div className="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-1 text-[10px] uppercase tracking-wider text-white/55">
               <Thermometer className="h-3 w-3 text-amber-300" />
@@ -145,6 +147,22 @@ export function HeroWeather({
             </div>
             <div className="mt-0.5 text-sm sm:text-base font-semibold tabular-nums">
               {formatSpeed(displayWind, units.speed)}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-1 text-[10px] uppercase tracking-wider text-white/55">
+              <Leaf className="h-3 w-3 text-emerald-300" />
+              AQI
+            </div>
+            <div
+              className={`mt-0.5 text-sm sm:text-base font-semibold tabular-nums ${
+                aqiMeta ? aqiMeta.color : 'text-white/60'
+              }`}
+            >
+              {forecast.airQuality ? Math.round(forecast.airQuality.usAqi) : '--'}
+              {aqiMeta && (
+                <span className="ml-1 text-[10px] font-medium opacity-80">{aqiMeta.label}</span>
+              )}
             </div>
           </div>
         </div>
