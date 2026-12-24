@@ -88,7 +88,7 @@ export function SearchBar({ onSelectCity, onDetectLocation, detecting }: SearchB
   };
 
   return (
-    <div ref={containerRef} className="relative flex-1 max-w-md">
+    <div ref={containerRef} className="relative w-full">
       <div className="glass-panel flex items-center gap-2 rounded-2xl px-3 py-2 focus-within:border-sky-300/60 transition-colors">
         <Search className="h-4 w-4 shrink-0 text-white/60" />
         <input

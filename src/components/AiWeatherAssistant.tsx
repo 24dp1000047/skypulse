@@ -160,7 +160,7 @@ export function AiWeatherAssistant({ forecast, units }: AiWeatherAssistantProps)
   };
 
   return (
-    <section className="glass-panel rounded-3xl p-5 sm:p-6">
+    <section className="glass-panel rounded-3xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-sky-400/20 border border-sky-300/30">

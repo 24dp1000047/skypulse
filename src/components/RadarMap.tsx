@@ -247,7 +247,7 @@ export default function RadarMap({ city, onInspectLocation }: RadarMapProps) {
   const windyUrl = `https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=%C2%B0C&metricWind=km%2Fh&zoom=5&overlay=${windyOverlay}&product=ecmwf&level=surface&lat=${city.lat.toFixed(3)}&lon=${city.lon.toFixed(3)}&detailLat=${city.lat.toFixed(3)}&detailLon=${city.lon.toFixed(3)}&marker=true`;
 
   return (
-    <section className="glass-panel rounded-3xl p-5 sm:p-6">
+    <section className="glass-panel rounded-3xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-white">

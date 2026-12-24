@@ -70,7 +70,7 @@ export function HourlyScrubber({
   const activePoint = points[activeIdx];
 
   return (
-    <section className="glass-panel rounded-3xl p-5 sm:p-6">
+    <section className="glass-panel rounded-3xl p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-white">24-Hour Timeline</h2>

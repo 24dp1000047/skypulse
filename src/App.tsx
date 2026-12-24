@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { AlertCircle, CloudSun, Download, Loader2, WifiOff } from 'lucide-react';
+import { AlertCircle, Download, Loader2, WifiOff } from 'lucide-react';
 import type { City, ThemeMode, Units } from './types/weather';
 import { generateInsights } from './lib/insights';
 import { getThemeDefinition } from './lib/themes';
@@ -104,43 +104,51 @@ export default function App() {
     >
       <AtmosphereCanvas preset={atmospherePreset} />
 
-      <div className="relative z-10 mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-7">
+      <div className="relative z-10 mx-auto max-w-6xl px-3.5 py-3.5 sm:px-5 sm:py-5">
         {/* Top bar */}
-        <header className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 pr-1">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-400/25 border border-sky-300/35">
-                <CloudSun className="h-5 w-5 text-amber-300" />
-              </div>
-              <span className="text-lg font-bold tracking-tight text-white">SkyPulse</span>
+        <header className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-2.5">
+            <div className="flex items-center gap-2 shrink-0 pr-0.5">
+              <img
+                src="/icon.png"
+                alt="SkyPulse"
+                className="h-9 w-9 rounded-xl object-cover ring-1 ring-white/20 shadow-md shadow-slate-950/40"
+              />
+              <span className="text-base sm:text-lg font-bold tracking-tight text-white">
+                SkyPulse
+              </span>
             </div>
 
-            <SearchBar
-              onSelectCity={(city) => {
-                clearGeoError();
-                selectCity(city);
-              }}
-              onDetectLocation={handleDetectLocation}
-              detecting={detecting}
-            />
+            <div className="order-3 w-full sm:order-none sm:flex-1 sm:min-w-0">
+              <SearchBar
+                onSelectCity={(city) => {
+                  clearGeoError();
+                  selectCity(city);
+                }}
+                onDetectLocation={handleDetectLocation}
+                detecting={detecting}
+              />
+            </div>
 
-            {!Capacitor.isNativePlatform() && (
-              <a
-                href={ANDROID_APK_URL}
-                target="_blank"
-                rel="noreferrer"
-                title="Download SkyPulse Android APK"
-                className="flex items-center gap-1.5 rounded-2xl border border-sky-300/45 bg-sky-500/25 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-400/35 shadow-sm transition-colors"
-              >
-                <Download className="h-3.5 w-3.5 text-sky-200 shrink-0" />
-                <span className="sm:hidden">Get App</span>
-                <span className="hidden sm:inline">Android App</span>
-              </a>
-            )}
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {!Capacitor.isNativePlatform() && (
+                <a
+                  href={ANDROID_APK_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="Download SkyPulse Android APK"
+                  className="flex items-center gap-1.5 rounded-2xl border border-sky-300/40 bg-sky-500/22 px-2.5 py-2 text-xs font-semibold text-white hover:bg-sky-400/32 shadow-sm transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5 text-sky-200 shrink-0" />
+                  <span className="sm:hidden">App</span>
+                  <span className="hidden md:inline">Android App</span>
+                </a>
+              )}
 
-            <ThemeToggle theme={theme} onChange={setTheme} />
+              <ThemeToggle theme={theme} onChange={setTheme} />
 
-            <UnitToggle units={units} onToggleTemp={handleToggleUnits} />
+              <UnitToggle units={units} onToggleTemp={handleToggleUnits} />
+            </div>
           </div>
 
           <WatchlistStrip
@@ -182,7 +190,7 @@ export default function App() {
         )}
 
         {/* Main content */}
-        <main className="mt-5 flex flex-col gap-5">
+        <main className="mt-3.5 flex flex-col gap-3.5 sm:gap-4">
           {loading && !forecast ? (
             <div className="glass-panel flex h-72 flex-col items-center justify-center gap-3 rounded-3xl text-white/75">
               <Loader2 className="h-8 w-8 animate-spin text-sky-300" />
@@ -216,7 +224,7 @@ export default function App() {
 
               <MetricGrid forecast={forecast} units={units} />
 
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 items-stretch">
                 <DailyForecast daily={forecast.daily} units={units} />
                 <Suspense
                   fallback={

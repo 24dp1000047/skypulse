@@ -20,7 +20,7 @@ export function DailyForecast({ daily, units }: DailyForecastProps) {
   const span = Math.max(1, weekMax - weekMin);
 
   return (
-    <section className="glass-panel rounded-3xl p-5 sm:p-6">
+    <section className="glass-panel rounded-3xl p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold text-white">7-Day Forecast</h2>
         <span className="text-xs text-white/55">Tap a day for details</span>

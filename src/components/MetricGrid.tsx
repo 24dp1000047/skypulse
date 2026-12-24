@@ -57,9 +57,9 @@ export function MetricGrid({ forecast, units }: MetricGridProps) {
   const dashOffset = circumference * (1 - aqiPct);
 
   return (
-    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5">
       {/* Wind Compass */}
-      <div className="glass-panel rounded-3xl p-5 flex items-center justify-between gap-4">
+      <div className="glass-panel rounded-2xl p-4 flex items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-white/55">
             <Compass className="h-3.5 w-3.5 text-cyan-200" />
@@ -90,7 +90,7 @@ export function MetricGrid({ forecast, units }: MetricGridProps) {
       </div>
 
       {/* Air Quality Gauge */}
-      <div className="glass-panel rounded-3xl p-5 flex items-center justify-between gap-4">
+      <div className="glass-panel rounded-2xl p-4 flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-white/55">
             <Leaf className="h-3.5 w-3.5 text-emerald-300" />
@@ -136,7 +136,7 @@ export function MetricGrid({ forecast, units }: MetricGridProps) {
       </div>
 
       {/* Solar Arc */}
-      <div className="glass-panel rounded-3xl p-5 sm:col-span-2 lg:col-span-1">
+      <div className="glass-panel rounded-2xl p-4 sm:col-span-2 lg:col-span-1">
         <div className="flex items-center justify-between text-xs font-medium uppercase tracking-wider text-white/55">
           <span className="flex items-center gap-1.5">
             <Sun className="h-3.5 w-3.5 text-amber-300" />
@@ -171,7 +171,7 @@ export function MetricGrid({ forecast, units }: MetricGridProps) {
       </div>
 
       {/* Humidity & Dew Point */}
-      <div className="glass-panel rounded-3xl p-5">
+      <div className="glass-panel rounded-2xl p-4">
         <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-white/55">
           <Droplets className="h-3.5 w-3.5 text-sky-300" />
           Humidity & Dew Point
@@ -184,7 +184,7 @@ export function MetricGrid({ forecast, units }: MetricGridProps) {
       </div>
 
       {/* Pressure */}
-      <div className="glass-panel rounded-3xl p-5">
+      <div className="glass-panel rounded-2xl p-4">
         <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-white/55">
           <Gauge className="h-3.5 w-3.5 text-indigo-300" />
           Pressure
@@ -202,7 +202,7 @@ export function MetricGrid({ forecast, units }: MetricGridProps) {
       </div>
 
       {/* Visibility */}
-      <div className="glass-panel rounded-3xl p-5">
+      <div className="glass-panel rounded-2xl p-4">
         <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-white/55">
           <Eye className="h-3.5 w-3.5 text-emerald-200" />
           Visibility
