@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { AlertCircle, Download, Loader2, WifiOff } from 'lucide-react';
 import type { City, ThemeMode, Units } from './types/weather';
@@ -54,6 +54,19 @@ export default function App() {
       // Ignore storage errors
     }
   }, [theme]);
+
+  const autoLocatedRef = useRef(false);
+
+  // Automatically ask for live location once when the app opens
+  useEffect(() => {
+    if (autoLocatedRef.current) return;
+    autoLocatedRef.current = true;
+    void detectLocation().then((detected) => {
+      if (detected) {
+        selectCity(detected);
+      }
+    });
+  }, [detectLocation, selectCity]);
 
   // Reset hourly scrubber when switching cities
   useEffect(() => {
