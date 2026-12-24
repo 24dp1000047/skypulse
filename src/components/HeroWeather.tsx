@@ -1,6 +1,7 @@
 import {
   Bookmark,
   BookmarkCheck,
+  CloudRain,
   Droplets,
   Leaf,
   RefreshCw,
@@ -45,6 +46,9 @@ export function HeroWeather({
   const displayIsDay = isPreview ? activeHour.isDay : forecast.current.isDay;
   const displayHumidity = isPreview ? activeHour.humidity : forecast.current.humidity;
   const displayWind = isPreview ? activeHour.windSpeed : forecast.current.windSpeed;
+  const displayRainChance = isPreview
+    ? activeHour.precipitationProbability
+    : (forecast.hourly[0]?.precipitationProbability ?? 0);
 
   const wmo = getWmoInfo(displayCode, displayIsDay);
   const today = forecast.daily[0];
@@ -121,7 +125,7 @@ export function HeroWeather({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
           <div className="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-1 text-[10px] uppercase tracking-wider text-white/55">
               <Thermometer className="h-3 w-3 text-amber-300" />
@@ -129,6 +133,15 @@ export function HeroWeather({
             </div>
             <div className="mt-0.5 text-sm sm:text-base font-semibold tabular-nums">
               {formatTemp(displayFeels, units.temperature)}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-1 text-[10px] uppercase tracking-wider text-white/55">
+              <CloudRain className="h-3 w-3 text-sky-300" />
+              Rain
+            </div>
+            <div className="mt-0.5 text-sm sm:text-base font-semibold text-sky-200 tabular-nums">
+              {Math.round(displayRainChance)}%
             </div>
           </div>
           <div className="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
@@ -149,7 +162,7 @@ export function HeroWeather({
               {formatSpeed(displayWind, units.speed)}
             </div>
           </div>
-          <div className="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
+          <div className="col-span-2 sm:col-span-1 rounded-2xl bg-white/6 border border-white/10 px-3 py-2 text-center sm:text-left">
             <div className="flex items-center justify-center sm:justify-start gap-1 text-[10px] uppercase tracking-wider text-white/55">
               <Leaf className="h-3 w-3 text-emerald-300" />
               AQI
