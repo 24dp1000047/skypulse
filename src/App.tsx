@@ -13,6 +13,7 @@ import { AtmosphereCanvas } from './components/AtmosphereCanvas';
 import { DailyForecast } from './components/DailyForecast';
 import { HeroWeather } from './components/HeroWeather';
 import { HourlyScrubber } from './components/HourlyScrubber';
+import { InstallAppBanner } from './components/InstallAppBanner';
 import { MetricGrid } from './components/MetricGrid';
 import { SearchBar } from './components/SearchBar';
 import { ThemeToggle } from './components/ThemeToggle';
@@ -242,6 +243,7 @@ export default function App() {
           )}
         </footer>
       </div>
+      <InstallAppBanner />
     </div>
   );
 }
