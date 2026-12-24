@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { AlertCircle, Download, Loader2, WifiOff } from 'lucide-react';
-import type { City, EarthquakeEvent, ThemeMode, Units } from './types/weather';
+import type { EarthquakeEvent, ThemeMode, Units } from './types/weather';
 import { fetchRecentEarthquakes } from './lib/api';
 import { generateInsights } from './lib/insights';
 import { getThemeDefinition } from './lib/themes';
@@ -120,11 +120,6 @@ export default function App() {
     if (detected) {
       selectCity(detected);
     }
-  };
-
-  const handleInspectMapLocation = (city: City) => {
-    clearGeoError();
-    selectCity(city);
   };
 
   const backgroundGradient =
@@ -273,11 +268,7 @@ export default function App() {
                     </div>
                   }
                 >
-                  <RadarMap
-                    city={forecast.city}
-                    earthquakes={nearbyQuakes}
-                    onInspectLocation={handleInspectMapLocation}
-                  />
+                  <RadarMap city={forecast.city} />
                 </Suspense>
               </div>
 
