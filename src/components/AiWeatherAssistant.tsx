@@ -112,7 +112,8 @@ export function AiWeatherAssistant({ forecast, units }: AiWeatherAssistantProps)
 
     try {
       const context = buildWeatherContext(forecast, units);
-      const res = await fetch('/api/ask', {
+      const apiBase = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? '';
+      const res = await fetch(`${apiBase}/api/ask`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: trimmed, context }),

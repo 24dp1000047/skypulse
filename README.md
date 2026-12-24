@@ -95,6 +95,16 @@ weatherapp/
 
 ---
 
+## Android App (Cloud APK Build via GitHub Actions)
+
+SkyPulse includes a **Capacitor** Android wrapper (`android/`) with identical features and native GPS permissions.
+
+- Every push to `main` automatically runs [`.github/workflows/android-apk.yml`](.github/workflows/android-apk.yml).
+- Go to **GitHub → Actions → Build Android APK**, open the latest green run, and download **`SkyPulse-Android-APK`** (`app-debug.apk`).
+- The APK securely calls `https://skypulse-nh6.pages.dev/api/ask` for live **SkyPulse AI** answers without bundling any API keys.
+
+---
+
 ## License
 
 Copyright © 2026 **Prateek**. All rights reserved.

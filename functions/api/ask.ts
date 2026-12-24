@@ -9,6 +9,15 @@ interface AskPayload {
 
 const GEMINI_MODELS = ['gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+export const onRequestOptions = async (): Promise<Response> =>
+  new Response(null, { status: 204, headers: CORS_HEADERS });
+
 export const onRequestPost = async ({
   request,
   env,
@@ -20,7 +29,7 @@ export const onRequestPost = async ({
   if (!apiKey) {
     return new Response(
       JSON.stringify({ error: 'GEMINI_API_KEY is not configured on Cloudflare Pages.' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } },
+      { status: 500, headers: { 'Content-Type': 'application/json', ...CORS_HEADERS } },
     );
   }
 
@@ -30,7 +39,7 @@ export const onRequestPost = async ({
   } catch {
     return new Response(JSON.stringify({ error: 'Invalid JSON request body.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   }
 
@@ -39,7 +48,7 @@ export const onRequestPost = async ({
   if (!question) {
     return new Response(JSON.stringify({ error: 'Question is required.' }), {
       status: 400,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
     });
   }
 
@@ -91,7 +100,7 @@ export const onRequestPost = async ({
       if (text) {
         return new Response(JSON.stringify({ answer: text, model }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
         });
       }
       lastError = `Gemini (${model}) returned an empty response.`;
@@ -102,6 +111,6 @@ export const onRequestPost = async ({
 
   return new Response(JSON.stringify({ error: lastError }), {
     status: 502,
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
   });
 };
