@@ -138,15 +138,20 @@ export default function App() {
     }
   };
 
+  const isLiveDay = Boolean(activeHour ? activeHour.isDay : forecast?.current.isDay);
+
   const backgroundGradient =
     theme === 'auto'
       ? getAtmosphereGradient(atmospherePreset)
       : getThemeDefinition(theme).gradient;
 
+  const isLightTheme = getThemeDefinition(theme).isLight === true;
+
   return (
     <div
       data-theme={theme}
-      className={`relative min-h-screen overflow-x-hidden bg-gradient-to-br ${backgroundGradient} transition-colors duration-700`}
+      data-day-mode={theme === 'auto' && isLiveDay ? 'true' : 'false'}
+      className={`relative min-h-screen overflow-x-hidden bg-gradient-to-br ${backgroundGradient} transition-all duration-1000`}
     >
       <AtmosphereCanvas preset={atmospherePreset} />
 
@@ -266,7 +271,7 @@ export default function App() {
                 hourly={forecast.hourly}
                 selectedIndex={selectedHourIdx}
                 units={units}
-                isLight={theme === 'light'}
+                isLight={isLightTheme}
                 onSelectIndex={setSelectedHourIdx}
               />
 

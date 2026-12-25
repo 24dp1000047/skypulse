@@ -52,22 +52,22 @@ export function getWmoInfo(code: number, isDay = true): WmoInfo {
 export function getAtmosphereGradient(preset: AtmospherePreset): string {
   switch (preset) {
     case 'clear-day':
-      return 'from-[#1a4a7a] via-[#1f3b63] to-[#101c30]';
+      return 'from-[#1e64a8] via-[#2b5b94] to-[#1a3458]';
     case 'clear-night':
       return 'from-[#070b18] via-[#0e1630] to-[#0a1020]';
     case 'partly-cloudy-day':
-      return 'from-[#28425e] via-[#1f2f45] to-[#111a28]';
+      return 'from-[#2e5f8c] via-[#345478] to-[#1c2c42]';
     case 'partly-cloudy-night':
       return 'from-[#0b1020] via-[#141d31] to-[#0c1220]';
     case 'overcast':
-      return 'from-[#252f3d] via-[#1b2330] to-[#111722]';
+      return 'from-[#334155] via-[#273244] to-[#17202e]';
     case 'fog':
-      return 'from-[#33404f] via-[#232e3b] to-[#141b24]';
+      return 'from-[#425264] via-[#313f4f] to-[#1c2530]';
     case 'rain':
-      return 'from-[#162738] via-[#122030] to-[#0a121c]';
+      return 'from-[#162b40] via-[#122234] to-[#0a131f]';
     case 'snow':
-      return 'from-[#2d4057] via-[#1f2e42] to-[#121c29]';
+      return 'from-[#3b526b] via-[#293d54] to-[#172436]';
     case 'thunderstorm':
-      return 'from-[#0e101c] via-[#17192d] to-[#090b12]';
+      return 'from-[#0f1021] via-[#1a1834] to-[#090b14]';
   }
 }

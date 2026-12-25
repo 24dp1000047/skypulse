@@ -14,7 +14,18 @@ export interface Units {
   pressure: 'hpa' | 'inhg';
 }
 
-export type ThemeMode = 'dusk' | 'auto' | 'dark' | 'warm' | 'ocean' | 'forest' | 'light';
+export type ThemeMode =
+  | 'auto'
+  | 'dusk'
+  | 'dark'
+  | 'aurora'
+  | 'crimson'
+  | 'sakura'
+  | 'warm'
+  | 'ocean'
+  | 'forest'
+  | 'arctic'
+  | 'light';
 
 export interface CurrentWeather {
   time: string;

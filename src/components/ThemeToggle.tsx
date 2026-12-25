@@ -41,7 +41,7 @@ export function ThemeToggle({ theme, onChange }: ThemeToggleProps) {
 
       {open && (
         <div
-          className="theme-popover glass-panel absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-2 shadow-2xl"
+          className="theme-popover glass-panel absolute right-0 top-full z-50 mt-2 w-64 max-h-96 overflow-y-auto no-scrollbar rounded-2xl p-2 shadow-2xl"
           role="menu"
         >
           <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider opacity-60">
