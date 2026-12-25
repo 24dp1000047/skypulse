@@ -272,6 +272,7 @@ export default function App() {
                 selectedIndex={selectedHourIdx}
                 units={units}
                 isLight={isLightTheme}
+                sunsetIso={forecast.daily[0]?.sunset}
                 onSelectIndex={setSelectedHourIdx}
               />
 

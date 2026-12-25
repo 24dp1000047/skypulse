@@ -300,6 +300,27 @@
   scrollbar-width: none;
 }
 
+@keyframes skypulse-rain-fall {
+  0% {
+    transform: translateY(-18px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(118px);
+    opacity: 0;
+  }
+}
+
+.rain-streak {
+  animation: skypulse-rain-fall linear infinite;
+}
+
 /* Match Leaflet controls to dark glass aesthetic */
 .leaflet-container {
   background: #0f172a;
