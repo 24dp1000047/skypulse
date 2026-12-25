@@ -265,8 +265,6 @@ export default function App() {
                 onResetHour={() => setSelectedHourIdx(null)}
               />
 
-              <AiWeatherAssistant forecast={forecast} units={units} />
-
               <HourlyScrubber
                 hourly={forecast.hourly}
                 selectedIndex={selectedHourIdx}
@@ -275,6 +273,8 @@ export default function App() {
                 sunsetIso={forecast.daily[0]?.sunset}
                 onSelectIndex={setSelectedHourIdx}
               />
+
+              <AiWeatherAssistant forecast={forecast} units={units} />
 
               <MetricGrid forecast={forecast} units={units} />
 
