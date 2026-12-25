@@ -153,4 +153,5 @@ export interface EarthquakeEvent {
   lat: number;
   lon: number;
   url: string;
+  source?: 'USGS' | 'EMSC';
 }

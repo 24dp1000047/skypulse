@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
-import { Activity, ExternalLink, Loader2, MapPin, ShieldCheck } from 'lucide-react';
+import { Activity, ExternalLink, Loader2, MapPin, RefreshCw, ShieldCheck } from 'lucide-react';
 import type { City, EarthquakeEvent } from '../types/weather';
 import { fetchRecentEarthquakes } from '../lib/api';
 
@@ -30,36 +30,64 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
   const [mapStyle, setMapStyle] = useState<'street' | 'satellite'>('street');
   const [events, setEvents] = useState<EarthquakeEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastChecked, setLastChecked] = useState<number | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const baseLayerRef = useRef<L.LayerGroup | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
+  const loadQuakes = (force = false, signal?: AbortSignal) => {
+    if (force) setRefreshing(true);
+    else setLoading(true);
     setError(null);
 
-    fetchRecentEarthquakes(city.lat, city.lon, radiusKm, controller.signal)
+    fetchRecentEarthquakes(city.lat, city.lon, radiusKm, signal, force)
       .then((data) => {
-        if (!controller.signal.aborted) {
+        if (!signal?.aborted) {
           setEvents(data);
+          setLastChecked(Date.now());
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) {
+        if (!signal?.aborted) {
           setError('Unable to load recent seismic activity.');
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
+        if (!signal?.aborted) {
           setLoading(false);
+          setRefreshing(false);
         }
       });
+  };
 
-    return () => controller.abort();
+  useEffect(() => {
+    const controller = new AbortController();
+    loadQuakes(false, controller.signal);
+
+    // Auto-refresh live earthquakes every 2 minutes while tab is active
+    const interval = window.setInterval(() => {
+      if (!document.hidden) {
+        loadQuakes(true, controller.signal);
+      }
+    }, 2 * 60 * 1000);
+
+    const onVisible = () => {
+      if (!document.hidden) {
+        loadQuakes(true, controller.signal);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city.lat, city.lon, radiusKm]);
 
   // Initialize Leaflet seismic map once
@@ -197,7 +225,10 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
           <div>
             <h2 className="text-base font-semibold text-white">Recent Earthquakes</h2>
             <p className="text-xs text-white/60">
-              USGS live seismic map · last 30 days near {city.name}
+              USGS + EMSC live dual-feed · last 30 days near {city.name}
+              {lastChecked
+                ? ` · updated ${new Date(lastChecked).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                : ''}
             </p>
           </div>
         </div>
@@ -238,6 +269,16 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => loadQuakes(true)}
+            aria-label="Refresh earthquakes"
+            title="Refresh live seismic data"
+            className="glass-chip rounded-xl p-1.5 text-white/80 hover:text-white cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin text-sky-300' : ''}`} />
+          </button>
         </div>
       </div>
 
@@ -315,6 +356,11 @@ export function EarthquakePanel({ city }: EarthquakePanelProps) {
                     </span>
                     <span>Depth {ev.depthKm.toFixed(0)} km</span>
                     <span>{formatRelativeTime(ev.time)}</span>
+                    {ev.source && (
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-sky-200">
+                        {ev.source}
+                      </span>
+                    )}
                   </div>
                 </div>
               </a>

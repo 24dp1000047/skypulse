@@ -9,7 +9,8 @@ import type {
 } from '../types/weather';
 import { makeCoordKey, readCache, writeCache } from './cache';
 
-const FORECAST_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const FORECAST_TTL_MS = 2 * 60 * 1000; // 2 minutes for fresher weather
+const QUAKE_TTL_MS = 60 * 1000; // 1 minute for live seismic data
 const GEO_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const RADAR_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -153,12 +154,17 @@ export async function fetchForecast(
   });
 
   const [weatherRes, aqiRes, ensembleRes] = await Promise.all([
-    fetch(`https://api.open-meteo.com/v1/forecast?${weatherParams.toString()}`, { signal }),
+    fetch(`https://api.open-meteo.com/v1/forecast?${weatherParams.toString()}`, {
+      signal,
+      cache: 'no-store',
+    }),
     fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?${aqiParams.toString()}`, {
       signal,
+      cache: 'no-store',
     }).catch(() => null),
     fetch(`https://api.open-meteo.com/v1/forecast?${ensembleParams.toString()}`, {
       signal,
+      cache: 'no-store',
     }).catch(() => null),
   ]);
 
@@ -583,61 +589,157 @@ export async function fetchRecentEarthquakes(
   lon: number,
   radiusKm = 500,
   signal?: AbortSignal,
+  forceRefresh = false,
 ): Promise<EarthquakeEvent[]> {
-  const cacheKey = `quakes:${makeCoordKey(lat, lon)}:${radiusKm}`;
-  const cached = readCache<EarthquakeEvent[]>(cacheKey);
-  if (cached?.isFresh) {
-    return cached.value;
+  const cacheKey = `quakes:v2:${makeCoordKey(lat, lon)}:${radiusKm}`;
+  if (!forceRefresh) {
+    const cached = readCache<EarthquakeEvent[]>(cacheKey);
+    if (cached?.isFresh) {
+      return cached.value;
+    }
   }
 
   const startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const params = new URLSearchParams({
+  const maxRadiusDeg = Math.max(1, radiusKm / 111.32);
+
+  const usgsParams = new URLSearchParams({
     format: 'geojson',
     latitude: lat.toFixed(4),
     longitude: lon.toFixed(4),
     maxradiuskm: String(radiusKm),
     starttime: startDate,
     orderby: 'time',
-    limit: '8',
+    limit: '12',
   });
 
-  const res = await fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?${params.toString()}`, {
-    signal,
+  const emscParams = new URLSearchParams({
+    format: 'json',
+    lat: lat.toFixed(4),
+    lon: lon.toFixed(4),
+    maxradius: maxRadiusDeg.toFixed(2),
+    start: startDate,
+    orderby: 'time',
+    limit: '12',
   });
-  if (!res.ok) {
-    throw new Error(`Earthquake API error (${res.status})`);
+
+  const [usgsResult, emscResult] = await Promise.allSettled([
+    fetch(`https://earthquake.usgs.gov/fdsnws/event/1/query?${usgsParams.toString()}`, {
+      signal,
+      cache: 'no-store',
+    }),
+    fetch(`https://www.seismicportal.eu/fdsnws/event/1/query?${emscParams.toString()}`, {
+      signal,
+      cache: 'no-store',
+    }),
+  ]);
+
+  const combined: EarthquakeEvent[] = [];
+
+  // Primary: USGS (richest place naming & official event reports)
+  if (usgsResult.status === 'fulfilled' && usgsResult.value.ok) {
+    try {
+      const json = (await usgsResult.value.json()) as {
+        features?: Array<{
+          id: string;
+          properties: {
+            mag: number | null;
+            place: string | null;
+            time: number;
+            url: string;
+          };
+          geometry: {
+            coordinates: [number, number, number];
+          };
+        }>;
+      };
+      for (const f of json.features ?? []) {
+        const [eLon, eLat, depth] = f.geometry.coordinates;
+        combined.push({
+          id: `usgs-${f.id}`,
+          magnitude: f.properties.mag ?? 0,
+          place: f.properties.place ?? 'Nearby region',
+          time: f.properties.time,
+          depthKm: Math.max(0, depth ?? 0),
+          distanceKm: Math.round(haversineKm(lat, lon, eLat, eLon)),
+          lat: eLat,
+          lon: eLon,
+          url: f.properties.url,
+          source: 'USGS',
+        });
+      }
+    } catch {
+      // Ignore parse errors
+    }
   }
 
-  const json = (await res.json()) as {
-    features?: Array<{
-      id: string;
-      properties: {
-        mag: number | null;
-        place: string | null;
-        time: number;
-        url: string;
+  // Secondary: EMSC (catches smaller M2.0–3.9 regional tremors faster, especially in India/Himalayas)
+  if (emscResult.status === 'fulfilled' && emscResult.value.ok) {
+    try {
+      const json = (await emscResult.value.json()) as {
+        features?: Array<{
+          id: string;
+          properties: {
+            mag?: number | null;
+            flynn_region?: string | null;
+            time?: string;
+            depth?: number | null;
+            unid?: string;
+          };
+          geometry: {
+            coordinates: [number, number, number?];
+          };
+        }>;
       };
-      geometry: {
-        coordinates: [number, number, number];
-      };
-    }>;
-  };
+      for (const f of json.features ?? []) {
+        const [eLon, eLat, geoDepth] = f.geometry.coordinates;
+        const timeMs = f.properties.time ? Date.parse(f.properties.time) : 0;
+        if (!timeMs || Number.isNaN(timeMs)) continue;
+        const dist = Math.round(haversineKm(lat, lon, eLat, eLon));
+        if (dist > radiusKm) continue;
 
-  const events: EarthquakeEvent[] = (json.features ?? []).map((f) => {
-    const [eLon, eLat, depth] = f.geometry.coordinates;
-    return {
-      id: f.id,
-      magnitude: f.properties.mag ?? 0,
-      place: f.properties.place ?? 'Nearby region',
-      time: f.properties.time,
-      depthKm: Math.max(0, depth ?? 0),
-      distanceKm: Math.round(haversineKm(lat, lon, eLat, eLon)),
-      lat: eLat,
-      lon: eLon,
-      url: f.properties.url,
-    };
-  });
+        // Deduplicate against already-loaded USGS events (within 3 min & 60 km)
+        const isDuplicate = combined.some(
+          (existing) =>
+            Math.abs(existing.time - timeMs) < 3 * 60 * 1000 &&
+            haversineKm(existing.lat, existing.lon, eLat, eLon) < 60,
+        );
+        if (isDuplicate) continue;
 
-  writeCache(cacheKey, events, FORECAST_TTL_MS);
-  return events;
+        const rawDepth =
+          typeof f.properties.depth === 'number' ? f.properties.depth : (geoDepth ?? 10);
+        const eventId = f.properties.unid || f.id;
+        combined.push({
+          id: `emsc-${eventId}`,
+          magnitude: f.properties.mag ?? 0,
+          place: f.properties.flynn_region
+            ? f.properties.flynn_region
+                .toLowerCase()
+                .replace(/\b\w/g, (ch) => ch.toUpperCase())
+            : 'Nearby region',
+          time: timeMs,
+          depthKm: Math.max(0, Math.abs(rawDepth)),
+          distanceKm: dist,
+          lat: eLat,
+          lon: eLon,
+          url: `https://www.emsc-csem.org/Earthquake_information/earthquake.php?id=${encodeURIComponent(eventId)}`,
+          source: 'EMSC',
+        });
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }
+
+  // Only throw if both APIs failed completely
+  if (
+    combined.length === 0 &&
+    (usgsResult.status === 'rejected' || !usgsResult.value.ok) &&
+    (emscResult.status === 'rejected' || !emscResult.value.ok)
+  ) {
+    throw new Error('Unable to reach earthquake feeds');
+  }
+
+  const sorted = combined.sort((a, b) => b.time - a.time).slice(0, 12);
+  writeCache(cacheKey, sorted, QUAKE_TTL_MS);
+  return sorted;
 }

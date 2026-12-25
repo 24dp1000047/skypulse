@@ -71,21 +71,37 @@ export default function App() {
     });
   }, [detectLocation, selectCity]);
 
-  // Fetch recent earthquakes within 500 km to feed both 100 km alerts & map pins
+  // Fetch recent earthquakes within 500 km to feed 100 km alerts (auto-refreshes every 2 min)
   useEffect(() => {
     const controller = new AbortController();
-    fetchRecentEarthquakes(activeCity.lat, activeCity.lon, 500, controller.signal)
-      .then((items) => {
-        if (!controller.signal.aborted) {
-          setNearbyQuakes(items);
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setNearbyQuakes([]);
-        }
-      });
-    return () => controller.abort();
+    const fetchQuakes = (force = false) => {
+      fetchRecentEarthquakes(activeCity.lat, activeCity.lon, 500, controller.signal, force)
+        .then((items) => {
+          if (!controller.signal.aborted) {
+            setNearbyQuakes(items);
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setNearbyQuakes([]);
+          }
+        });
+    };
+
+    fetchQuakes(false);
+    const interval = window.setInterval(() => {
+      if (!document.hidden) fetchQuakes(true);
+    }, 2 * 60 * 1000);
+    const onVisible = () => {
+      if (!document.hidden) fetchQuakes(true);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [activeCity.lat, activeCity.lon]);
 
   // Reset hourly scrubber when switching cities
